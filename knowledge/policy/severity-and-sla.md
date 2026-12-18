@@ -8,6 +8,8 @@ source_version: "2026-12-18"
 license: internal
 retrieved_at: 2026-12-18
 review_by: 2027-03-18
+phases: [triage, remediation]
+domains: [cve, va]
 ---
 
 Priority is **computed by the `cve_lookup` tool** (`pipeline/common.py:priority`). Quote it; do not re-derive it.

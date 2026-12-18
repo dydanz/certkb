@@ -9,6 +9,8 @@ source_url: https://github.com/cisagov/kev-data
 license: CC0
 retrieved_at: 2026-12-18
 review_by: 2027-03-18
+phases: [triage, remediation]
+domains: [cve]
 ---
 
 Feed top level: `catalogVersion`, `dateReleased`, `count`, `vulnerabilities[]` (all required).

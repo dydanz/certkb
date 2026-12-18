@@ -1,8 +1,10 @@
-# sec-agent — Security Knowledge Base Blueprint
+# sec-agent — Security Knowledge Base Blueprint + CERT Knowledge MCP Server
 
 Architecture and source blueprint for a cybersecurity knowledge base that backs a
 Claude-based **defensive** security assistant. It is meant for `.claude/knowledge`,
 RAG indexing and MCP-connected tools.
+
+**`certkb`** ([doc 07](docs/07-cert-kb-mcp-server.md)) serves that knowledge base to Claude Code over MCP. It is one Go binary for a single engineer up to a team of about 30. An agent sends its task intent and stack, and gets back short, cited cards within a token budget. It fetches full text only for the cards it uses.
 
 Goal: the agent works from current, authoritative data. It should not recall controls
 from memory, and it should spend few context tokens doing it.
@@ -17,12 +19,31 @@ from memory, and it should spend few context tokens doing it.
 | 4 | Security and guardrail checklist | [docs/04-guardrails-checklist.md](docs/04-guardrails-checklist.md) |
 | — | Pentest and threat-modeling workflow (domain 3) | [docs/05-assessment-methodology.md](docs/05-assessment-methodology.md) |
 | — | Context and memory architecture (domain 4) | [docs/06-context-memory.md](docs/06-context-memory.md) |
+| 5 | CERT Knowledge MCP Server: architecture and DB decision, data model and chunking, MCP tool spec, Go layout, ingestion workflow | [docs/07-cert-kb-mcp-server.md](docs/07-cert-kb-mcp-server.md) |
+
+## Quick start (`certkb`)
+
+Requires Go 1.26.
+
+```bash
+go build -o certkb ./cmd/certkb
+export CERTKB_DSN=sqlite:./certkb.db          # or postgres://... (pgvector)
+./certkb ingest md knowledge/                 # curated playbooks, rules, checks
+curl -sSfo Go-all.zip https://osv-vulnerabilities.storage.googleapis.com/Go/all.zip
+./certkb ingest osv Go-all.zip                # Go advisories (add --mirror mirror/vuln.db for NVD/KEV/EPSS)
+./certkb search "ssh brute force evidence" --os linux --phase triage
+./certkb lookup --ecosystem go --package golang.org/x/net --version v0.17.0
+claude mcp add cert-kb -e CERTKB_DSN=sqlite:$PWD/certkb.db -- $PWD/certkb serve --transport stdio --audit $PWD/audit.jsonl
+```
+Team server: `certkb serve --transport http --tokens tokens.json --audit audit.jsonl`. See [`deploy/`](deploy/) for Docker with PostgreSQL + pgvector and a SELECT-only role.
 
 Templates and reference code:
 
 - [`templates/`](templates/): frontmatter templates, JSON Schemas, engagement scope file, Claude Code permission and hook examples.
 - [`pipeline/`](pipeline/): small, standard-library-only sync scripts for KEV, NVD and OSV.
-- [`knowledge/`](knowledge/): skeleton of the target `.claude/knowledge` tree, with one worked example per document type.
+- [`knowledge/`](knowledge/): curated knowledge, served by `certkb`: Linux forensics and containment playbooks, Go service triage, VA recon and TLS checks, Linux hardening, Go secure-coding rules, auth baseline, plus the original worked examples.
+- [`cmd/certkb`](cmd/certkb/), [`internal/`](internal/): the Go MCP server, store, retrieval, ingesters and audit log.
+- [`deploy/`](deploy/): Dockerfile, compose file (PostgreSQL 17 + pgvector), SELECT-only role SQL.
 
 ## Design principles
 

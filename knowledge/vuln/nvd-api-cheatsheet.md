@@ -9,6 +9,8 @@ source_url: https://csrc.nist.gov/schema/nvd/api/2.0/cve_api_json_2.0.schema
 license: public-domain
 retrieved_at: 2026-12-18
 review_by: 2027-03-18
+phases: [review]
+domains: [cve]
 ---
 
 Record path: `vulnerabilities[].cve`.

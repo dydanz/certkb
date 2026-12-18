@@ -14,7 +14,12 @@
       "mcp__kb-search__search",
       "mcp__kb-search__get_by_id",
       "Write(./engagements/*/findings/**)",
-      "Write(./engagements/*/notes/**)"
+      "Write(./engagements/*/notes/**)",
+      "mcp__cert-kb__kb_search",
+      "mcp__cert-kb__kb_get",
+      "mcp__cert-kb__kb_context_pack",
+      "mcp__cert-kb__cve_lookup",
+      "mcp__cert-kb__kb_facets"
     ],
     "ask": [
       "Bash",
@@ -42,7 +47,10 @@
       {
         "matcher": "Bash|WebFetch|mcp__scanner__.*",
         "hooks": [
-          { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/scope-guard.py\"" }
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/scope-guard.py\""
+          }
         ]
       }
     ],
@@ -50,7 +58,10 @@
       {
         "matcher": ".*",
         "hooks": [
-          { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/audit-log.py\"" }
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/audit-log.py\""
+          }
         ]
       }
     ]

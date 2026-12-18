@@ -8,6 +8,7 @@ source_version: "2026-12-18"
 license: internal
 retrieved_at: 2026-12-18
 review_by: 2027-03-18
+phases: [review, remediation]
 ---
 
 Rules are **not** stored here. Search them with `mcp__kb-search__search` (filter `type: hardening-rule`, `asset_types`, `platforms`)

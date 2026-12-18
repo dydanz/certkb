@@ -3,48 +3,312 @@
   "$id": "https://github.com/dydanz/sec-agent/templates/frontmatter.schema.json",
   "title": "Security KB record frontmatter",
   "type": "object",
-  "required": ["id", "type", "title", "summary", "source", "source_version", "retrieved_at", "license"],
+  "required": [
+    "id",
+    "type",
+    "title",
+    "summary",
+    "source",
+    "source_version",
+    "retrieved_at",
+    "license"
+  ],
   "properties": {
-    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,120}$"},
-    "type": {"enum": ["hardening-rule", "control", "technique", "test-case", "advisory", "policy", "finding", "methodology"]},
-    "title": {"type": "string", "maxLength": 160},
-    "summary": {"type": "string", "maxLength": 160},
-    "source": {"enum": ["NIST-OSCAL", "DISA-STIG", "CIS", "CAC", "MITRE-ATTACK", "MITRE-D3FEND", "MITRE-ATLAS", "OWASP-ASVS", "OWASP-WSTG", "NVD", "CVE5", "CISA-KEV", "OSV", "EPSS", "CWE", "internal"]},
-    "source_id": {"type": "string"},
-    "source_version": {"type": "string"},
-    "source_url": {"type": "string", "format": "uri"},
-    "license": {"type": "string"},
-    "retrieved_at": {"type": "string", "format": "date"},
-    "content_hash": {"type": "string", "pattern": "^sha256:([0-9a-f]{64}|REPLACE_ME)$"},
-    "asset_types": {"type": "array", "items": {"enum": ["linux-server", "windows-server", "k8s-cluster", "container-image", "cloud-account", "web-app", "api", "network-device", "db", "saas", "endpoint", "mobile-app"]}},
-    "platforms": {"type": "array", "items": {"type": "string"}},
-    "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
-    "priority": {"enum": ["P0", "P1", "P2", "P3", "P4"]},
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,120}$"
+    },
+    "type": {
+      "enum": [
+        "hardening-rule",
+        "control",
+        "technique",
+        "test-case",
+        "advisory",
+        "policy",
+        "finding",
+        "methodology",
+        "playbook",
+        "runbook",
+        "va-check",
+        "coding-rule",
+        "standard"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "source": {
+      "enum": [
+        "NIST-OSCAL",
+        "DISA-STIG",
+        "CIS",
+        "CAC",
+        "MITRE-ATTACK",
+        "MITRE-D3FEND",
+        "MITRE-ATLAS",
+        "OWASP-ASVS",
+        "OWASP-WSTG",
+        "NVD",
+        "CVE5",
+        "CISA-KEV",
+        "OSV",
+        "EPSS",
+        "CWE",
+        "internal"
+      ]
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "source_version": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "license": {
+      "type": "string"
+    },
+    "retrieved_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^sha256:([0-9a-f]{64}|REPLACE_ME)$"
+    },
+    "asset_types": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "linux-server",
+          "windows-server",
+          "k8s-cluster",
+          "container-image",
+          "cloud-account",
+          "web-app",
+          "api",
+          "network-device",
+          "db",
+          "saas",
+          "endpoint",
+          "mobile-app"
+        ]
+      }
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "severity": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ]
+    },
+    "priority": {
+      "enum": [
+        "P0",
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ]
+    },
     "controls": {
       "type": "object",
       "properties": {
-        "nist_800_53": {"type": "array", "items": {"type": "string"}},
-        "cci": {"type": "array", "items": {"type": "string"}},
-        "cis": {"type": "array", "items": {"type": "string"}},
-        "asvs": {"type": "array", "items": {"type": "string"}},
-        "wstg": {"type": "array", "items": {"type": "string"}}
+        "nist_800_53": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cci": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "asvs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "wstg": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       },
       "additionalProperties": false
     },
-    "attack": {"type": "array", "items": {"type": "string", "pattern": "^T\\d{4}(\\.\\d{3})?$"}},
-    "cwe": {"type": "array", "items": {"type": "string", "pattern": "^CWE-\\d+$"}},
-    "tags": {"type": "array", "items": {"type": "string"}},
-    "review_by": {"type": "string", "format": "date"}
+    "attack": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^T\\d{4}(\\.\\d{3})?$"
+      }
+    },
+    "cwe": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^CWE-\\d+$"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "review_by": {
+      "type": "string",
+      "format": "date"
+    },
+    "tlp": {
+      "enum": [
+        "clear",
+        "green",
+        "amber",
+        "amber+strict",
+        "red"
+      ],
+      "description": "TLP 2.0; certkb serves a doc only to principals cleared for it. Default clear."
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "certkb facet, e.g. go"
+    },
+    "os": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "certkb facet: linux, windows, macos, container, kubernetes"
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "certkb facet: network, auth, crypto, forensic, va, cve, injection, ..."
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "certkb facet: recon, triage, containment, eradication, remediation, coding, review"
+    },
+    "frameworks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "certkb facet, e.g. net/http, grpc"
+    },
+    "ecosystems": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "certkb facet, e.g. go, npm"
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "exact package/module names; also indexed as identifiers"
+    }
   },
   "allOf": [
     {
-      "if": {"properties": {"type": {"const": "finding"}}},
-      "then": {"required": ["engagement_id", "target", "status", "priority"],
-               "properties": {"status": {"enum": ["open", "fixed", "accepted", "false-positive"]}}}
+      "if": {
+        "properties": {
+          "type": {
+            "const": "finding"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "engagement_id",
+          "target",
+          "status",
+          "priority"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "open",
+              "fixed",
+              "accepted",
+              "false-positive"
+            ]
+          }
+        }
+      }
     },
     {
-      "if": {"properties": {"type": {"const": "hardening-rule"}}},
-      "then": {"required": ["asset_types", "severity", "controls"]}
+      "if": {
+        "properties": {
+          "type": {
+            "const": "hardening-rule"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "asset_types",
+          "severity",
+          "controls"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "playbook",
+              "runbook",
+              "coding-rule"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "phases",
+          "review_by"
+        ]
+      }
     }
   ]
 }

@@ -6,3 +6,11 @@ __pycache__/
 *.pyc
 .venv/
 .env
+# certkb
+/certkb
+*.db
+*.db-wal
+*.db-shm
+tokens.json
+deploy/secrets/
+audit*.jsonl

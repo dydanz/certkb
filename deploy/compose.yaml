@@ -1,0 +1,53 @@
+# Team deployment: PostgreSQL 17 + pgvector and certkb over Streamable HTTP.
+# Put a TLS reverse proxy (or --tls-cert/--tls-key) in front before exposing
+# beyond localhost.
+#
+# Secrets live in deploy/secrets/ (git-ignored): pg_admin_password (same value as
+# CERTKB_ADMIN_PW) and tokens.json (from `certkb token new`).
+#   export CERTKB_ADMIN_PW=... CERTKB_READER_PW=...
+#   docker compose -f deploy/compose.yaml up -d db
+#   docker compose -f deploy/compose.yaml run --rm admin migrate
+#   docker compose -f deploy/compose.yaml exec -T db psql -U certkb_admin -d certkb \
+#       -v reader_password="$CERTKB_READER_PW" < deploy/reader-role.sql
+#   docker compose -f deploy/compose.yaml run --rm admin ingest md /srv/certkb/knowledge --prune
+#   docker compose -f deploy/compose.yaml up -d certkb
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: certkb
+      POSTGRES_USER: certkb_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_admin_password
+    secrets: [pg_admin_password]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U certkb_admin -d certkb"]
+      interval: 5s
+    # no published port: only certkb and admin reach it
+
+  admin: # ingestion / migrations; read-write role, run on demand
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    environment:
+      CERTKB_DSN: postgres://certkb_admin@db/certkb?sslmode=disable
+      PGPASSWORD: ${CERTKB_ADMIN_PW:?set CERTKB_ADMIN_PW}
+    profiles: [admin]
+    depends_on: {db: {condition: service_healthy}}
+
+  certkb: # query server; use a SELECT-only role in CERTKB_DSN (see docs/07)
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    environment:
+      CERTKB_DSN: postgres://certkb_reader@db/certkb?sslmode=disable
+      PGPASSWORD: ${CERTKB_READER_PW:?set CERTKB_READER_PW}
+    secrets: [certkb_tokens]
+    volumes: [audit:/var/log/certkb]
+    ports: ["127.0.0.1:8080:8080"]
+    read_only: true
+    depends_on: {db: {condition: service_healthy}}
+
+secrets:
+  pg_admin_password: {file: ./secrets/pg_admin_password}
+  certkb_tokens: {file: ./secrets/tokens.json}
+
+volumes:
+  pgdata: {}
+  audit: {}

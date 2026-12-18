@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "cert-kb-local": {
+      "command": "certkb",
+      "args": ["serve", "--transport", "stdio", "--audit", "${HOME}/.local/state/certkb/audit.jsonl", "--max-tlp", "amber"],
+      "env": {"CERTKB_DSN": "sqlite:${HOME}/.local/share/certkb/kb.db"}
+    },
+    "cert-kb-team": {
+      "type": "http",
+      "url": "https://certkb.internal.example/mcp",
+      "headers": {"Authorization": "Bearer ${CERTKB_TOKEN}"}
+    }
+  }
+}

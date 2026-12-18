@@ -23,5 +23,5 @@ python3 -I pipeline/osv_query.py pkg:pypi/jinja2@2.11.2
 Tested 2026-12-18 against the live feeds: KEV 1,853 rows; NVD 612 CVEs (3-hour window + 2 single lookups);
 EPSS 429,432 rows; OSV 12 advisories for `jinja2@2.11.2`. A second KEV run returned HTTP 304 (not modified).
 
-Not included: CVE List V5 delta sync, CPE configuration matching, an MCP server wrapper, the SSVC decision
+The MCP server is `certkb` (doc 07): `certkb ingest mirror <vuln.db>` loads this mirror. Not included here: CVE List V5 delta sync, CPE configuration matching, the SSVC decision
 calculation (needs your Mission & Well-being input; use the CERT/CC `ssvc` library).

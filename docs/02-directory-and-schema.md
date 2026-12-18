@@ -48,7 +48,7 @@ repo-root/
 │   ├── notes/session-<n>.md          # compaction summaries
 │   └── evidence/                     # raw tool output: hashed, never loaded whole into context
 ├── pipeline/                         # sync + distil scripts
-└── mcp/                              # read-only MCP servers: vuln-intel, kb-search
+└── mcp/                              # read-only MCP servers: vuln-intel, kb-search (implemented as certkb: cmd/certkb, doc 07)
 ```
 
 Placement rules:
