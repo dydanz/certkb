@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Package audit records which knowledge was served to whom. One JSON line
 // per tool call, hash-chained so deletions or edits are detectable:
 // each record's "prev" is the SHA-256 of the previous line.

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """PostToolUse hook: append one JSON line per tool call to an append-only audit log.
 
 Stores hashes of input and output, not the content, so secrets and customer data

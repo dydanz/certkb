@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Package kb holds the knowledge-base data model, taxonomy, chunking and the
 // retrieval pipeline. It has no database or transport dependencies.
 package kb

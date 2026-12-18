@@ -1,0 +1,37 @@
+sec-agent
+Copyright (C) 2026 dydanz and sec-agent contributors
+
+Licensing
+- Source code (cmd/, internal/, pipeline/, templates/hooks/, deploy/, go.mod,
+  go.sum and other program files): GNU Affero General Public License v3.0 or
+  later (AGPL-3.0-or-later). See LICENSE.
+- Documentation and knowledge content (docs/, knowledge/, templates/*.md,
+  templates/*.json, templates/*.yaml, README.md, SECURITY.md): Creative
+  Commons Attribution 4.0 International (CC-BY-4.0). See LICENSE-docs.
+
+No warranty. This software and content are provided "AS IS", without
+warranty of any kind, and the authors accept no liability for any damages
+arising from their use or misuse (AGPL-3.0 sections 15-17; CC-BY-4.0
+section 5). See SECURITY.md for intended use.
+
+Network use (AGPL-3.0 section 13): if you modify certkb and let users
+interact with it over a network (for example the Streamable HTTP
+transport), you must offer those users the corresponding source of your
+modified version.
+
+Third-party data
+This repository does not include third-party vulnerability data. The
+ingesters download it at run time; each source keeps its own terms:
+- OSV.dev exports (Go vulnerability database, GitHub Security Advisories):
+  CC-BY-4.0 per source; attribute the original database.
+- NVD (NIST National Vulnerability Database): U.S. Government work, public
+  domain in the U.S.; NIST asks that NVD be credited and not implied to
+  endorse products.
+- CISA Known Exploited Vulnerabilities catalog: CC0 1.0.
+- FIRST EPSS: free to use with attribution to FIRST/EPSS.
+- CIS Benchmarks: licensed separately by CIS; never commit their content
+  to this repository.
+
+Third-party Go modules keep their own licenses (see go.mod), including:
+github.com/modelcontextprotocol/go-sdk, modernc.org/sqlite,
+github.com/jackc/pgx/v5, gopkg.in/yaml.v3.

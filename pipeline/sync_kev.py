@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Sync the CISA KEV catalog into mirror/vuln.db and print a delta report.
 
 Cheap to run hourly: conditional GET, then a catalogVersion check, then an upsert

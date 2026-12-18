@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Package server exposes the knowledge base as MCP tools and resources.
 // Every tool is read-only; the store is opened read-only; every call is
 // written to the audit log with the chunk IDs it served.

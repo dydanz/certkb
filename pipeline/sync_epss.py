@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Load the daily FIRST EPSS scores (one ~3 MB gzip CSV) into mirror/vuln.db.
 
 Keeps 30 days of history and logs big jumps (percentile change >= 0.10) to `changes`.

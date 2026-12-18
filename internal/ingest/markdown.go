@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Package ingest converts sources into store items: curated Markdown
 // (playbooks, rules, checklists), OSV advisories and the pipeline's NVD/KEV/
 // EPSS mirror. Every ingester is idempotent: the store skips unchanged hashes.

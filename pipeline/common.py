@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Shared helpers for the sync scripts: SQLite store, state cursors, sanitising, priority.
 
 Standard library only. Python 3.10+.

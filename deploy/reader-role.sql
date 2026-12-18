@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 -- SELECT-only role for the certkb query server (run as the admin role after
 -- `certkb migrate`). The server also sets default_transaction_read_only, but a
 -- role without write grants is the control that holds if that setting is

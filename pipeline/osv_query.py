@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Match package URLs (PURLs) against OSV.dev with one batch call, then fetch details for hits only.
 
   python3 -I pipeline/osv_query.py pkg:pypi/jinja2@2.11.2 pkg:npm/lodash@4.17.15

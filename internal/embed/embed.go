@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Package embed provides embedding clients. Embeddings are optional: the
 // server works on identifiers + full-text alone and adds the vector channel
 // when an embedder is configured.

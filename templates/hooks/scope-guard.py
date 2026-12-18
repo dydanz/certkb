@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """PreToolUse hook: deny tool calls that name targets outside the active engagement scope.
 
 Claude Code passes the pending tool call as JSON on stdin. Exit 0 allows the call

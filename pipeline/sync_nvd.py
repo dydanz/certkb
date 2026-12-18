@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Incremental NVD CVE API 2.0 sync into mirror/vuln.db (slim records only).
 
 Reads metrics.cvssMetricV40/V31/V30, metrics.ssvcV203 (SSVC 2.0.3) and

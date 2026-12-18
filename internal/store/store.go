@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Package store persists the knowledge base in SQLite (single binary, local
 // and small teams) or PostgreSQL + pgvector (shared team server). Both use
 // database/sql and the same schema shape; a dialect covers the differences

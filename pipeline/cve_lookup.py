@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Build compact CVE records (templates/cve-compact.schema.json) from mirror/vuln.db.
 
 This is the function a read-only `vuln-intel` MCP server would expose as

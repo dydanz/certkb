@@ -83,7 +83,9 @@ Not verified: the NVD rate limits and paging rules cited in doc 03 come from the
 API documentation. The NVD developer page was behind a Cloudflare challenge during this check.
 Confirm them before tuning the pipeline.
 
-## Licensing notes
+## License
 
-No license is chosen for this repository yet. Upstream data keeps its own license.
-**CIS Benchmark content must not be committed** to a public repository; see doc 01.
+- **Code** (`cmd/`, `internal/`, `pipeline/`, hooks, `deploy/`): [GNU AGPL-3.0-or-later](LICENSE). If you modify certkb and run it as a network service, you must offer your users the modified source (AGPL section 13).
+- **Docs and knowledge content** (`docs/`, `knowledge/`, templates): [CC-BY-4.0](LICENSE-docs).
+- **No warranty, no liability**: everything is provided "AS IS". Use it only for authorized, defensive work; see [SECURITY.md](SECURITY.md).
+- **Third-party data**: OSV, NVD, KEV and EPSS keep their own terms and are downloaded at run time, not stored in the repo. **CIS Benchmark content must not be committed.** See [NOTICE](NOTICE).
