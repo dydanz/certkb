@@ -1,4 +1,4 @@
-# sec-agent — Security Knowledge Base Blueprint + CERT Knowledge MCP Server
+# Security Knowledge Base Blueprint + CERT Knowledge MCP Server
 
 Architecture and source blueprint for a cybersecurity knowledge base that backs a
 Claude-based **defensive** security assistant. It is meant for `.claude/knowledge`,
