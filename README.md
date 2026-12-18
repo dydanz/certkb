@@ -21,29 +21,118 @@ from memory, and it should spend few context tokens doing it.
 | — | Context and memory architecture (domain 4) | [docs/06-context-memory.md](docs/06-context-memory.md) |
 | 5 | CERT Knowledge MCP Server: architecture and DB decision, data model and chunking, MCP tool spec, Go layout, ingestion workflow | [docs/07-cert-kb-mcp-server.md](docs/07-cert-kb-mcp-server.md) |
 
-## Quick start (`certkb`)
+## Getting started (`certkb`)
 
-Requires Go 1.26.
+The database starts **empty**: the repo and the Docker image hold only the code and the curated Markdown in `knowledge/`. You fill it once with `certkb seed`, and re-run the same command to update. Pick one of three ways to run it.
+
+| Option | Best for | Database | Needs |
+|---|---|---|---|
+| A. Local binary | One engineer, Claude Code on the same machine | SQLite file | Go 1.26 |
+| B. Docker | Trying it without installing Go | SQLite in a Docker volume | Docker |
+| C. Docker Compose | A team server | PostgreSQL 17 + pgvector | Docker with Compose |
+
+### A. Local binary
+
+**1. Build**
 
 ```bash
+git clone https://github.com/dydanz/certkb.git && cd certkb
 go build -o certkb ./cmd/certkb
-export CERTKB_DSN=sqlite:./certkb.db          # or postgres://... (pgvector)
-./certkb seed --osv Go                        # schema + curated knowledge/ + Go advisories from OSV
-./certkb seed --osv PyPI                      # any OSV ecosystem: npm, Maven, crates.io, Debian, Alpine, ...
-                                              # (add --mirror mirror/vuln.db for NVD/KEV/EPSS; re-run to update)
+```
+
+**2. Initialize the database**
+
+```bash
+export CERTKB_DSN=sqlite:$PWD/certkb.db
+./certkb seed --osv Go
+```
+
+`seed` creates the schema, loads the curated knowledge from `knowledge/`, then downloads and loads the advisories for one OSV ecosystem. To add more ecosystems, run it again with another name. Use the exact OSV spelling: `PyPI`, `npm`, `Maven`, `crates.io`, `RubyGems`, `NuGet`, `Packagist`, `Debian`, `Alpine` and so on.
+
+```bash
+./certkb seed --osv PyPI
+./certkb seed --osv npm
+```
+
+**3. Check it**
+
+```bash
+./certkb stats
 ./certkb search "ssh brute force evidence" --os linux --phase triage
 ./certkb lookup --ecosystem go --package golang.org/x/net --version v0.17.0
-./certkb lookup --ecosystem pypi --package django --version 4.2.0
+```
+
+**4. Connect Claude Code** (stdio; every served chunk is written to the audit log)
+
+```bash
 claude mcp add cert-kb -e CERTKB_DSN=sqlite:$PWD/certkb.db -- $PWD/certkb serve --transport stdio --audit $PWD/audit.jsonl
 ```
-Team server: `certkb serve --transport http --tokens tokens.json --audit audit.jsonl`. See [`deploy/`](deploy/) for Docker with PostgreSQL + pgvector and a SELECT-only role.
 
-The database starts empty, in Docker too. Seed it once into a volume, then serve:
+**Optional: NVD scores, CISA KEV and EPSS.** OSV alone gives package ranges and a qualitative severity. For CVSS, EPSS and the KEV "exploited in the wild" flag, build the mirror with the Python scripts (standard library only), then seed with it:
+
+```bash
+python3 -I pipeline/sync_kev.py
+python3 -I pipeline/sync_epss.py
+python3 -I pipeline/sync_nvd.py --since 2026-12-01T00:00:00Z   # set NVD_API_KEY for higher rate limits
+./certkb seed --osv Go --mirror mirror/vuln.db
+```
+
+**Keep it current.** Run the same `seed` commands on a schedule (for example, daily). Unchanged records are skipped, so re-runs are quick.
+
+### B. Docker
 
 ```bash
 docker build -f deploy/Dockerfile -t certkb .
 docker run --rm -v certkb-data:/data -e CERTKB_DSN=sqlite:/data/kb.db certkb seed --osv Go
+docker run --rm -v certkb-data:/data -e CERTKB_DSN=sqlite:/data/kb.db certkb stats
 ```
+
+To serve it over HTTP, create an access token. `certkb token new` prints the token once (give it to the user) and a hashed entry: put that entry in a JSON list in `tokens.json`.
+
+```bash
+docker run --rm certkb token new --name alice --max-tlp amber
+echo '[ <paste the printed entry here> ]' > tokens.json
+docker run -d --name certkb -p 127.0.0.1:8080:8080 --read-only \
+  -v certkb-data:/data:ro -v certkb-audit:/var/log/certkb \
+  -v "$PWD/tokens.json":/run/secrets/certkb_tokens:ro \
+  -e CERTKB_DSN=sqlite:/data/kb.db certkb
+curl -s 127.0.0.1:8080/readyz
+```
+
+Clients connect to `http://127.0.0.1:8080/mcp` with `Authorization: Bearer <token>`. Put a TLS reverse proxy in front before exposing it beyond localhost. To use the NVD/KEV/EPSS mirror, mount it read-only and add `--mirror`: `-v "$PWD/mirror":/in:ro ... seed --osv Go --mirror /in/vuln.db`.
+
+### C. Docker Compose (team server, PostgreSQL)
+
+The server connects with a SELECT-only database role; loading data uses a separate admin role.
+
+```bash
+mkdir -p deploy/secrets
+export CERTKB_ADMIN_PW=$(openssl rand -hex 16) CERTKB_READER_PW=$(openssl rand -hex 16)
+printf %s "$CERTKB_ADMIN_PW" > deploy/secrets/pg_admin_password
+# deploy/secrets/tokens.json: a JSON list of entries from `certkb token new` (see B)
+
+docker compose -f deploy/compose.yaml up -d db
+docker compose -f deploy/compose.yaml run --rm admin seed --osv Go
+docker compose -f deploy/compose.yaml exec -T db psql -U certkb_admin -d certkb \
+  -v reader_password="$CERTKB_READER_PW" < deploy/reader-role.sql
+docker compose -f deploy/compose.yaml up -d certkb
+curl -s 127.0.0.1:8080/readyz
+```
+
+Keep the two passwords: compose needs them in the environment on every run. `deploy/secrets/` is git-ignored. To update the data, re-run the `admin seed` line.
+
+### Command reference
+
+`./certkb` with no arguments lists every command. The ones you need most often:
+
+| Command | Purpose |
+|---|---|
+| `seed [--osv <Ecosystem>] [--mirror vuln.db]` | Create or update the database (idempotent) |
+| `ingest md <dir>` | Load your own curated Markdown (see `templates/` for frontmatter) |
+| `stats`, `stale` | Counts, last ingest, and docs past their review date |
+| `search`, `lookup`, `pack` | The same queries the MCP tools run |
+| `token new` | Issue an HTTP access token |
+| `audit-verify <file>` | Check the audit log hash chain |
 
 Templates and reference code:
 
