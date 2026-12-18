@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dydanz/sec-agent/internal/kb"
-	"github.com/dydanz/sec-agent/internal/store"
+	"github.com/dydanz/certkb/internal/kb"
+	"github.com/dydanz/certkb/internal/store"
 )
 
 // MirrorData is what the pipeline mirror contributes.

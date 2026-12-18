@@ -1,6 +1,6 @@
 # Intended use and disclaimer
 
-sec-agent and certkb are built for **defensive security work**: secure
+certkb and this knowledge base are built for **defensive security work**: secure
 development, hardening, authorized vulnerability assessment, and incident
 response on systems you own or are explicitly authorized to assess.
 

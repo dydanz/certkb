@@ -1,4 +1,4 @@
-module github.com/dydanz/sec-agent
+module github.com/dydanz/certkb
 
 go 1.26.0
 

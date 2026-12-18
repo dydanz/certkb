@@ -1,5 +1,5 @@
-sec-agent
-Copyright (C) 2026 dydanz and sec-agent contributors
+certkb
+Copyright (C) 2026 dydanz and certkb contributors
 
 Licensing
 - Source code (cmd/, internal/, pipeline/, templates/hooks/, deploy/, go.mod,

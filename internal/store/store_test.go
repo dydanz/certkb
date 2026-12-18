@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dydanz/sec-agent/internal/kb"
+	"github.com/dydanz/certkb/internal/kb"
 )
 
 // Run against PostgreSQL too: CERTKB_TEST_PG=postgres://... go test ./internal/store

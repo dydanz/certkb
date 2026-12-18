@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-UA = "sec-agent-kb-sync/0.1"
+UA = "certkb-kb-sync/0.1"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS cve (

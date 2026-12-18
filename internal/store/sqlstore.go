@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dydanz/sec-agent/internal/kb"
+	"github.com/dydanz/certkb/internal/kb"
 )
 
 type sqlStore struct {

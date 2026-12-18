@@ -13,8 +13,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/dydanz/sec-agent/internal/kb"
-	"github.com/dydanz/sec-agent/internal/store"
+	"github.com/dydanz/certkb/internal/kb"
+	"github.com/dydanz/certkb/internal/store"
 )
 
 // Problem is a lint finding. Errors block ingestion of that file; warnings do not.

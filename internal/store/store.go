@@ -17,7 +17,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "modernc.org/sqlite"
 
-	"github.com/dydanz/sec-agent/internal/kb"
+	"github.com/dydanz/certkb/internal/kb"
 )
 
 var ErrNotFound = errors.New("not found")

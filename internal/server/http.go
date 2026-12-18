@@ -17,7 +17,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/dydanz/sec-agent/internal/kb"
+	"github.com/dydanz/certkb/internal/kb"
 )
 
 // TokenEntry is one line of the tokens file. Only the SHA-256 of a token is

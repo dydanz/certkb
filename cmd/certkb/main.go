@@ -38,12 +38,12 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/dydanz/sec-agent/internal/audit"
-	"github.com/dydanz/sec-agent/internal/embed"
-	"github.com/dydanz/sec-agent/internal/ingest"
-	"github.com/dydanz/sec-agent/internal/kb"
-	"github.com/dydanz/sec-agent/internal/server"
-	"github.com/dydanz/sec-agent/internal/store"
+	"github.com/dydanz/certkb/internal/audit"
+	"github.com/dydanz/certkb/internal/embed"
+	"github.com/dydanz/certkb/internal/ingest"
+	"github.com/dydanz/certkb/internal/kb"
+	"github.com/dydanz/certkb/internal/server"
+	"github.com/dydanz/certkb/internal/store"
 )
 
 func main() {

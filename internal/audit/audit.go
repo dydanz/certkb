@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dydanz/sec-agent/internal/kb"
+	"github.com/dydanz/certkb/internal/kb"
 )
 
 // QueryMode controls how query text is stored: "redacted" (default: secrets,

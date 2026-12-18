@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dydanz/sec-agent/internal/kb"
+	"github.com/dydanz/certkb/internal/kb"
 )
 
 // OpenAICompat calls POST {BaseURL}/embeddings with {"model","input"}.

@@ -14,9 +14,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/dydanz/sec-agent/internal/audit"
-	"github.com/dydanz/sec-agent/internal/kb"
-	"github.com/dydanz/sec-agent/internal/store"
+	"github.com/dydanz/certkb/internal/audit"
+	"github.com/dydanz/certkb/internal/kb"
+	"github.com/dydanz/certkb/internal/store"
 )
 
 func setup(t *testing.T, maxTLP int) (*mcp.ClientSession, string) {
