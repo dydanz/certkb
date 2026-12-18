@@ -29,9 +29,11 @@ Requires Go 1.26.
 go build -o certkb ./cmd/certkb
 export CERTKB_DSN=sqlite:./certkb.db          # or postgres://... (pgvector)
 ./certkb seed --osv Go                        # schema + curated knowledge/ + Go advisories from OSV
+./certkb seed --osv PyPI                      # any OSV ecosystem: npm, Maven, crates.io, Debian, Alpine, ...
                                               # (add --mirror mirror/vuln.db for NVD/KEV/EPSS; re-run to update)
 ./certkb search "ssh brute force evidence" --os linux --phase triage
 ./certkb lookup --ecosystem go --package golang.org/x/net --version v0.17.0
+./certkb lookup --ecosystem pypi --package django --version 4.2.0
 claude mcp add cert-kb -e CERTKB_DSN=sqlite:$PWD/certkb.db -- $PWD/certkb serve --transport stdio --audit $PWD/audit.jsonl
 ```
 Team server: `certkb serve --transport http --tokens tokens.json --audit audit.jsonl`. See [`deploy/`](deploy/) for Docker with PostgreSQL + pgvector and a SELECT-only role.

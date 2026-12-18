@@ -182,7 +182,7 @@ func (s *sqlStore) insertTx(ctx context.Context, tx *sql.Tx, it Item) error {
 	}
 	for _, a := range d.Affected {
 		if _, err := tx.ExecContext(ctx, s.q(`INSERT INTO affected (doc_id, ecosystem, package, introduced, fixed, last_affected) VALUES (?,?,?,?,?,?)`),
-			d.ID, strings.ToLower(a.Ecosystem), strings.ToLower(a.Package), a.Introduced, a.Fixed, a.LastAffected); err != nil {
+			d.ID, kb.NormEcosystem(a.Ecosystem), kb.NormPackage(a.Ecosystem, a.Package), a.Introduced, a.Fixed, a.LastAffected); err != nil {
 			return err
 		}
 	}
@@ -531,7 +531,7 @@ func (s *sqlStore) DocsByIdent(ctx context.Context, ident string, maxTLP int) ([
 
 func (s *sqlStore) DocsByPackage(ctx context.Context, ecosystem, pkg string, maxTLP int) ([]*kb.Doc, error) {
 	return s.loadDocs(ctx, `d.tlp_rank <= ? AND d.id IN (SELECT doc_id FROM affected WHERE ecosystem = ? AND package = ?)`,
-		maxTLP, strings.ToLower(ecosystem), strings.ToLower(pkg))
+		maxTLP, kb.NormEcosystem(ecosystem), kb.NormPackage(ecosystem, pkg))
 }
 
 func (s *sqlStore) Facets(ctx context.Context, maxTLP int) (map[string]map[string]int, error) {

@@ -147,20 +147,6 @@ func cmpPre(a, b string) int {
 	return 0
 }
 
-// Affects reports whether version v falls in the range a.
-// introduced "0" or "" means from the beginning.
-func (a Affected) Affects(v string) bool {
-	if v == "" {
-		return true
-	}
-	if a.Introduced != "" && a.Introduced != "0" && CompareVersions(v, a.Introduced) < 0 {
-		return false
-	}
-	if a.Fixed != "" && CompareVersions(v, a.Fixed) >= 0 {
-		return false
-	}
-	if a.LastAffected != "" && CompareVersions(v, a.LastAffected) > 0 {
-		return false
-	}
-	return true
-}
+// Affects reports whether version v may fall in the range a: true for both
+// MatchYes and MatchMaybe, so an unparseable version is never reported safe.
+func (a Affected) Affects(v string) bool { return a.Match(v) != MatchNo }

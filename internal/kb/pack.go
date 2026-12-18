@@ -97,11 +97,22 @@ func (r *Retriever) ContextPack(ctx context.Context, req PackRequest) (*Pack, er
 		text := req.Task + " " + stackTerms
 		if isCVE {
 			// CVEs are matched by what is deployed, not by the task wording.
-			eco := req.Stack.Ecosystems
-			if len(eco) == 0 {
-				eco = req.Stack.Languages // "go" is both a language and an ecosystem
+			var eco []string
+			for _, e := range req.Stack.Ecosystems {
+				eco = append(eco, NormEcosystem(e))
 			}
-			put(FacetEcosystem, eco)
+			if len(eco) == 0 {
+				eco = EcosystemsForLanguages(req.Stack.Languages) // python -> pypi, java -> maven
+			}
+			switch {
+			case len(eco) > 0:
+				put(FacetEcosystem, eco)
+			case len(req.Stack.Packages) == 0:
+				// Only languages with no package ecosystem (c, shell): without
+				// packages there is nothing to match, so match nothing rather
+				// than every advisory in the KB.
+				put(FacetEcosystem, req.Stack.Languages)
+			}
 			if len(req.Stack.Packages) > 0 {
 				put(FacetPackage, req.Stack.Packages)
 				text = strings.Join(req.Stack.Packages, " ") + " " + strings.Join(req.Domains, " ")

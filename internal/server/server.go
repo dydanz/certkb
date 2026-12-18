@@ -67,7 +67,7 @@ Example: {"query":"ssh brute force evidence","filters":{"os":["linux"],"phase":[
 	mcp.AddTool(srv, &mcp.Tool{Name: "kb_context_pack", Annotations: ro("Context pack for a task"), Description: `One call per task: returns the cards a phase needs for the given stack, split across kinds by a phase profile.
 Phases: recon, triage, containment, eradication, remediation, coding, review.
 Example (Go service on Linux, recon): {"task":"recon of payments API before VA","phase":"recon","stack":{"languages":["go"],"os":["linux"],"frameworks":["net/http"],"packages":["golang.org/x/net"]},"domains":["network","auth"],"token_budget":2000}`}, s.kbContextPack)
-	mcp.AddTool(srv, &mcp.Tool{Name: "cve_lookup", Annotations: ro("CVE / package lookup"), Description: `Exact lookup. Either {"id":"CVE-2023-44487"} (CVE, GHSA, GO-, OSV id) or {"ecosystem":"go","package":"golang.org/x/net","version":"v0.17.0"} to list known vulnerabilities affecting that version with fixed versions and priority.`}, s.cveLookup)
+	mcp.AddTool(srv, &mcp.Tool{Name: "cve_lookup", Annotations: ro("CVE / package lookup"), Description: `Exact lookup. Either {"id":"CVE-2023-44487"} (CVE, GHSA, GO-, OSV id) or {"ecosystem":"go","package":"golang.org/x/net","version":"v0.17.0"} to list known vulnerabilities affecting that version with fixed versions and priority. Any OSV ecosystem (pypi, npm, maven, crates.io, rubygems, nuget, packagist, debian, alpine, ...); language names map to their ecosystem (python -> pypi). Versions compare under the ecosystem's own rules (PEP 440, Maven, dpkg, rpm, apk, semver); a version that cannot be compared is listed as POSSIBLY AFFECTED, never dropped.`}, s.cveLookup)
 	mcp.AddTool(srv, &mcp.Tool{Name: "kb_facets", Annotations: ro("Filter vocabulary"), Description: `Lists filter keys and values with document counts, so filters use values that exist.`}, s.kbFacets)
 
 	srv.AddResourceTemplate(&mcp.ResourceTemplate{Name: "kb-doc", URITemplate: "kb://doc/{+id}", MIMEType: "text/markdown",
@@ -174,7 +174,7 @@ func (f Filters) toKB(maxTLP int) (kb.Filter, error) {
 		return out, fmt.Errorf("min_severity %q invalid", f.MinSeverity)
 	}
 	for k, v := range map[string][]string{kb.FacetLanguage: f.Language, kb.FacetOS: f.OS, kb.FacetDomain: f.Domain,
-		kb.FacetPhase: f.Phase, kb.FacetEcosystem: f.Ecosystem, kb.FacetFramework: f.Framework, kb.FacetPackage: f.Package} {
+		kb.FacetPhase: f.Phase, kb.FacetEcosystem: normEcos(f.Ecosystem), kb.FacetFramework: f.Framework, kb.FacetPackage: f.Package} {
 		if len(v) > 0 {
 			out.Facets[k] = v
 		}
@@ -280,6 +280,7 @@ type cveRow struct {
 	Fixed    []string `json:"fixed_in,omitempty"`
 	Aliases  []string `json:"aliases,omitempty"`
 	Source   string   `json:"source"`
+	Possible bool     `json:"possibly_affected,omitempty"` // version not comparable with the range
 }
 
 func (s *Server) cveLookup(ctx context.Context, req *mcp.CallToolRequest, in CVEIn) (*mcp.CallToolResult, any, error) {
@@ -291,15 +292,17 @@ func (s *Server) cveLookup(ctx context.Context, req *mcp.CallToolRequest, in CVE
 	var docs []*kb.Doc
 	var err error
 	var header string
+	maybe := map[string]bool{} // doc IDs whose range could not be compared with the version
 	switch {
 	case in.ID != "":
 		docs, err = s.st.DocsByIdent(ctx, in.ID, p.maxTLP)
 		header = "Lookup " + kb.NormIdent(in.ID)
 	case in.Package != "" && in.Ecosystem != "":
+		in.Ecosystem = kb.NormEcosystem(in.Ecosystem)
 		docs, err = s.st.DocsByPackage(ctx, in.Ecosystem, in.Package, p.maxTLP)
 		header = fmt.Sprintf("Package %s (%s) %s", in.Package, in.Ecosystem, in.Version)
 		if err == nil && in.Version != "" {
-			docs = affecting(docs, in.Ecosystem, in.Package, in.Version)
+			docs, maybe = affecting(docs, in.Ecosystem, in.Package, in.Version)
 		}
 	default:
 		return nil, nil, errors.New("give id, or ecosystem + package (+ version)")
@@ -311,7 +314,7 @@ func (s *Server) cveLookup(ctx context.Context, req *mcp.CallToolRequest, in CVE
 	var served []string
 	for _, d := range docs {
 		prio, sla := effectivePriority(d, in.InternetFacing)
-		row := cveRow{ID: d.ID, Title: d.Title, Severity: d.Severity, Priority: prio, SLADays: sla, KEV: d.KEV, Source: d.Source}
+		row := cveRow{ID: d.ID, Title: d.Title, Severity: d.Severity, Priority: prio, SLADays: sla, KEV: d.KEV, Source: d.Source, Possible: maybe[d.ID]}
 		var m struct {
 			Fixed   []string `json:"fixed"`
 			Aliases []string `json:"aliases"`
@@ -340,7 +343,11 @@ func (s *Server) cveLookup(ctx context.Context, req *mcp.CallToolRequest, in CVE
 			fmt.Fprintf(&b, "… %d more; narrow by version\n", len(rows)-limit)
 			break
 		}
-		fmt.Fprintf(&b, "- %s | %s | %s (SLA %dd)%s | %s\n", r.ID, nz(r.Severity, "unrated"), r.Priority, r.SLADays, kevMark(r.KEV), r.Title)
+		possible := ""
+		if r.Possible {
+			possible = " | POSSIBLY AFFECTED (version not comparable: check by hand)"
+		}
+		fmt.Fprintf(&b, "- %s | %s | %s (SLA %dd)%s%s | %s\n", r.ID, nz(r.Severity, "unrated"), r.Priority, r.SLADays, kevMark(r.KEV), possible, r.Title)
 		if len(r.Fixed) > 0 {
 			fmt.Fprintf(&b, "  fixed in: %s\n", strings.Join(r.Fixed, ", "))
 		}
@@ -621,15 +628,45 @@ func effectivePriority(d *kb.Doc, internetFacing bool) (string, int) {
 	return kb.Priority(in)
 }
 
-func affecting(docs []*kb.Doc, eco, pkg, ver string) []*kb.Doc {
+// affecting keeps the docs whose ranges for eco/pkg include ver. A doc whose
+// ranges cannot be compared with ver is kept and flagged in maybe: an
+// unparseable version is never reported as safe.
+func affecting(docs []*kb.Doc, eco, pkg, ver string) ([]*kb.Doc, map[string]bool) {
 	var out []*kb.Doc
+	maybe := map[string]bool{}
+	pkg = kb.NormPackage(eco, pkg)
 	for _, d := range docs {
+		m := kb.MatchNo
 		for _, a := range d.Affected {
-			if strings.EqualFold(a.Ecosystem, eco) && strings.EqualFold(a.Package, pkg) && a.Affects(ver) {
-				out = append(out, d)
+			if kb.NormEcosystem(a.Ecosystem) != eco || kb.NormPackage(eco, a.Package) != pkg {
+				continue
+			}
+			switch a.Match(ver) {
+			case kb.MatchYes:
+				m = kb.MatchYes
+			case kb.MatchMaybe:
+				if m == kb.MatchNo {
+					m = kb.MatchMaybe
+				}
+			}
+			if m == kb.MatchYes {
 				break
 			}
 		}
+		if m != kb.MatchNo {
+			out = append(out, d)
+			if m == kb.MatchMaybe {
+				maybe[d.ID] = true
+			}
+		}
+	}
+	return out, maybe
+}
+
+func normEcos(v []string) []string {
+	var out []string
+	for _, e := range v {
+		out = append(out, kb.NormEcosystem(e))
 	}
 	return out
 }
@@ -637,7 +674,7 @@ func affecting(docs []*kb.Doc, eco, pkg, ver string) []*kb.Doc {
 func fixedFor(d *kb.Doc, eco, pkg string) []string {
 	var out []string
 	for _, a := range d.Affected {
-		if strings.EqualFold(a.Ecosystem, eco) && strings.EqualFold(a.Package, pkg) && a.Fixed != "" && !contains(out, a.Fixed) {
+		if kb.NormEcosystem(a.Ecosystem) == eco && kb.NormPackage(eco, a.Package) == kb.NormPackage(eco, pkg) && a.Fixed != "" && !contains(out, a.Fixed) {
 			out = append(out, a.Fixed)
 		}
 	}
@@ -651,17 +688,27 @@ func minSafe(docs []*kb.Doc, eco, pkg string) string {
 	for _, d := range docs {
 		hi := ""
 		for _, a := range d.Affected {
-			if strings.EqualFold(a.Ecosystem, eco) && strings.EqualFold(a.Package, pkg) {
+			if kb.NormEcosystem(a.Ecosystem) == eco && kb.NormPackage(eco, a.Package) == kb.NormPackage(eco, pkg) {
 				if a.Fixed == "" {
 					return ""
 				}
-				if hi == "" || kb.CompareVersions(a.Fixed, hi) > 0 {
+				c, ok := kb.CompareVersionsIn(eco, a.Fixed, hi)
+				if hi != "" && !ok {
+					return "" // cannot order the fixes: do not guess an upgrade target
+				}
+				if hi == "" || c > 0 {
 					hi = a.Fixed
 				}
 			}
 		}
-		if hi != "" && (best == "" || kb.CompareVersions(hi, best) > 0) {
-			best = hi
+		if hi != "" {
+			c, ok := kb.CompareVersionsIn(eco, hi, best)
+			if best != "" && !ok {
+				return ""
+			}
+			if best == "" || c > 0 {
+				best = hi
+			}
 		}
 	}
 	return best

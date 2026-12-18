@@ -287,7 +287,10 @@ certkb embed            # if configured
 certkb stale            # docs past review_by -> ticket to owners
 ```
 
-- **OSV ingest.** GHSA records aliased by a GO record are merged into it. That record gains the GHSA severity and CWEs, and the standalone GHSA doc is deleted. Withdrawn records are deleted.
+- **OSV ingest, any ecosystem.** `seed --osv <Ecosystem>` or `ingest osv <zip>` takes every OSV export (Go, PyPI, npm, Maven, crates.io, RubyGems, NuGet, Packagist, Debian, Ubuntu, Alpine, Red Hat, ...). A GHSA record aliased by an ecosystem record (GO-, PYSEC-, RUSTSEC-, ...) is merged into it only when that record covers every package the GHSA lists; otherwise both docs are kept, so no ranges are lost. Withdrawn records are deleted.
+- **Ranges.** SEMVER and ECOSYSTEM ranges are stored as is. Records with neither (malicious-package `MAL-` reports, GIT-only ranges) use their explicit `versions` list (up to 500); with no version data at all, every version counts as affected.
+- **Languages and ecosystems.** Advisories are tagged with the languages of their ecosystem (pypi → python, npm → javascript and typescript, maven → java, kotlin and scala, crates.io → rust, and so on). A context pack whose stack names languages but no ecosystems maps them the same way. `cve_lookup` and the `ecosystem` filter accept aliases (`python`, `cargo`, `rhel`, `Debian:12`). PyPI names are compared in PEP 503 form (`Foo_Bar` = `foo-bar`).
+- **Version matching.** Each ecosystem uses its own ordering: PEP 440 (PyPI), Maven ComparableVersion, RubyGems, dpkg (Debian, Ubuntu), rpmvercmp (Red Hat family, SUSE), apk (Alpine, Wolfi) and semver for the rest. A version that cannot be parsed is listed as **POSSIBLY AFFECTED**, never dropped, and no upgrade target is guessed when fixes cannot be ordered.
 - **NVD join.** With `--mirror`, a CVE's NVD CVSS, EPSS and SSVC exploitation replace the qualitative rating, and KEV flags are joined, including through `related` IDs.
 - **Re-runs are cheap.** A second run over 10,273 OSV records takes 36 ms (SQLite) to 1.6 s (Postgres) when nothing changed.
 

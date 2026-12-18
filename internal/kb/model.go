@@ -6,6 +6,7 @@ package kb
 
 import (
 	"encoding/json"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -39,11 +40,12 @@ const (
 // Taxonomy is the controlled vocabulary for the facets agents filter on.
 // package, cwe and attack are open-ended and not listed.
 var Taxonomy = map[string][]string{
-	FacetLanguage:  {"go", "python", "java", "javascript", "typescript", "rust", "c", "cpp", "csharp", "php", "ruby", "shell"},
-	FacetOS:        {"linux", "windows", "macos", "container", "kubernetes"},
-	FacetDomain:    {"network", "auth", "crypto", "forensic", "va", "cve", "injection", "memory", "supply-chain", "logging", "secrets", "web", "container", "cloud"},
-	FacetPhase:     {"recon", "triage", "containment", "eradication", "remediation", "coding", "review"},
-	FacetEcosystem: {"go", "pypi", "npm", "maven", "crates.io", "rubygems", "nuget", "packagist", "debian", "ubuntu", "alpine", "rhel"},
+	FacetLanguage: {"go", "python", "java", "kotlin", "scala", "javascript", "typescript", "rust", "c", "cpp", "csharp", "php", "ruby", "elixir", "dart", "swift", "shell"},
+	FacetOS:       {"linux", "windows", "macos", "container", "kubernetes"},
+	FacetDomain:   {"network", "auth", "crypto", "forensic", "va", "cve", "injection", "memory", "supply-chain", "logging", "secrets", "web", "container", "cloud"},
+	FacetPhase:    {"recon", "triage", "containment", "eradication", "remediation", "coding", "review"},
+	FacetEcosystem: {"go", "pypi", "npm", "maven", "crates.io", "rubygems", "nuget", "packagist", "hex", "pub", "swifturl",
+		"github actions", "debian", "ubuntu", "alpine", "wolfi", "red hat", "rocky linux", "almalinux", "suse", "opensuse"},
 	FacetFramework: {"net/http", "gin", "echo", "chi", "grpc", "fiber", "django", "flask", "spring", "express", "react"},
 }
 
@@ -148,3 +150,75 @@ func EstimateTokens(s string) int {
 
 // NormFacet lower-cases and trims a facet value.
 func NormFacet(v string) string { return strings.ToLower(strings.TrimSpace(v)) }
+
+// languageEcosystems maps a language to the OSV ecosystems of its packages.
+var languageEcosystems = map[string][]string{
+	"go": {"go"}, "python": {"pypi"}, "javascript": {"npm"}, "typescript": {"npm"},
+	"java": {"maven"}, "kotlin": {"maven"}, "scala": {"maven"}, "rust": {"crates.io"},
+	"ruby": {"rubygems"}, "csharp": {"nuget"}, "php": {"packagist"},
+	"elixir": {"hex"}, "erlang": {"hex"}, "dart": {"pub"}, "swift": {"swifturl"},
+}
+
+// ecosystemAliases accepts the names people type for an ecosystem.
+var ecosystemAliases = map[string]string{
+	"golang": "go", "python": "pypi", "pip": "pypi", "node": "npm", "nodejs": "npm", "javascript": "npm",
+	"typescript": "npm", "java": "maven", "rust": "crates.io", "cargo": "crates.io", "crates": "crates.io",
+	"ruby": "rubygems", "gem": "rubygems", "gems": "rubygems", "csharp": "nuget", "dotnet": "nuget", ".net": "nuget",
+	"php": "packagist", "composer": "packagist", "elixir": "hex", "erlang": "hex", "dart": "pub", "flutter": "pub",
+	"swift": "swifturl", "rhel": "red hat", "redhat": "red hat", "rocky": "rocky linux", "alma": "almalinux",
+}
+
+// NormEcosystem lower-cases an ecosystem name, drops an OSV ":release" suffix
+// ("Debian:12" -> "debian") and resolves common aliases ("python" -> "pypi").
+func NormEcosystem(v string) string {
+	v = NormFacet(v)
+	if i := strings.IndexByte(v, ':'); i > 0 {
+		v = v[:i]
+	}
+	if a, ok := ecosystemAliases[v]; ok {
+		return a
+	}
+	return v
+}
+
+// EcosystemsForLanguages returns the package ecosystems for the given
+// languages. Languages without a package ecosystem (c, cpp, shell) add none.
+func EcosystemsForLanguages(langs []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, l := range langs {
+		for _, e := range languageEcosystems[NormFacet(l)] {
+			if !seen[e] {
+				seen[e] = true
+				out = append(out, e)
+			}
+		}
+	}
+	return out
+}
+
+// LanguagesForEcosystem is the reverse mapping, used to tag advisories.
+func LanguagesForEcosystem(eco string) []string {
+	eco = NormEcosystem(eco)
+	var out []string
+	for _, l := range Taxonomy[FacetLanguage] {
+		for _, e := range languageEcosystems[l] {
+			if e == eco {
+				out = append(out, l)
+			}
+		}
+	}
+	return out
+}
+
+var pep503Re = regexp.MustCompile(`[-_.]+`)
+
+// NormPackage canonicalizes a package name for matching: lower case, and
+// PEP 503 for PyPI ("Foo_Bar.baz" -> "foo-bar-baz").
+func NormPackage(eco, name string) string {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if NormEcosystem(eco) == "pypi" {
+		name = pep503Re.ReplaceAllString(name, "-")
+	}
+	return name
+}

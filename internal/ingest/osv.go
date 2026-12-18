@@ -39,6 +39,7 @@ type osvRecord struct {
 			Type   string              `json:"type"`
 			Events []map[string]string `json:"events"`
 		} `json:"ranges"`
+		Versions          []string `json:"versions"`
 		EcosystemSpecific struct {
 			Imports []struct {
 				Path    string   `json:"path"`
@@ -141,6 +142,25 @@ func LoadOSV(path string) ([]osvRecord, error) {
 	return recs, nil
 }
 
+// coversPackages reports whether every (ecosystem, package) in g also appears in r.
+func coversPackages(r, g *osvRecord) bool {
+	have := map[string]bool{}
+	for _, a := range r.Affected {
+		eco := kb.NormEcosystem(a.Package.Ecosystem)
+		have[eco+"|"+kb.NormPackage(eco, a.Package.Name)] = true
+	}
+	for _, a := range g.Affected {
+		eco := kb.NormEcosystem(a.Package.Ecosystem)
+		if !have[eco+"|"+kb.NormPackage(eco, a.Package.Name)] {
+			return false
+		}
+	}
+	return true
+}
+
+// maxListedVersions bounds rows stored from an explicit OSV version list.
+const maxListedVersions = 500
+
 // OSV converts records into items. Records are grouped by alias: when a
 // GO-/PYSEC-/RUSTSEC- record and a GHSA record describe the same
 // vulnerability, one doc is produced (the ecosystem record), enriched with
@@ -159,7 +179,10 @@ func OSV(recs []osvRecord, opt OSVOptions) (items []store.Item, withdrawn []stri
 			continue
 		}
 		for _, a := range r.Aliases { // "related" is a weaker link: keep both docs
-			if strings.HasPrefix(a, "GHSA-") && byID[a] != nil {
+			// Absorb only when the primary covers every package the GHSA
+			// lists; otherwise the GHSA's other ranges (another ecosystem,
+			// another module) would be lost with it.
+			if g := byID[a]; strings.HasPrefix(a, "GHSA-") && g != nil && coversPackages(r, g) {
 				absorbed[a] = true
 			}
 		}
@@ -176,7 +199,7 @@ func OSV(recs []osvRecord, opt OSVOptions) (items []store.Item, withdrawn []stri
 		}
 		var ghsa []*osvRecord
 		for _, a := range r.Aliases {
-			if g := byID[a]; g != nil && strings.HasPrefix(a, "GHSA-") {
+			if g := byID[a]; g != nil && strings.HasPrefix(a, "GHSA-") && absorbed[a] {
 				ghsa = append(ghsa, g)
 			}
 		}
@@ -229,11 +252,8 @@ func osvItem(r *osvRecord, ghsa []*osvRecord, opt OSVOptions) store.Item {
 	var pkgs, ecos, aff []string
 	var fixes []string
 	for _, a := range r.Affected {
-		eco := strings.ToLower(a.Package.Ecosystem)
-		if i := strings.IndexByte(eco, ':'); i > 0 {
-			eco = eco[:i] // "debian:12" -> debian
-		}
-		name := a.Package.Name
+		eco := kb.NormEcosystem(a.Package.Ecosystem) // "Debian:12" -> debian
+		name := kb.NormPackage(eco, a.Package.Name)
 		ecos = append(ecos, eco)
 		pkgs = append(pkgs, name)
 		idents = append(idents, name)
@@ -268,6 +288,30 @@ func osvItem(r *osvRecord, ghsa []*osvRecord, opt OSVOptions) store.Item {
 				rng = append(rng, fmt.Sprintf("introduced %s, no fix", nz(cur.Introduced)))
 			}
 		}
+		if len(rng) == 0 {
+			// No SEMVER/ECOSYSTEM range (malicious-package reports, GIT-only
+			// ranges): fall back to the explicit version list, and failing
+			// that treat every version as affected rather than none.
+			vs := uniq(a.Versions)
+			switch {
+			case len(vs) > 0 && len(vs) <= maxListedVersions:
+				for _, v := range vs {
+					d.Affected = append(d.Affected, kb.Affected{Ecosystem: eco, Package: name, Introduced: v, LastAffected: v})
+				}
+				shown := vs
+				if len(shown) > 8 {
+					shown = append(shown[:8:8], fmt.Sprintf("+%d more", len(vs)-8))
+				}
+				rng = append(rng, "versions "+strings.Join(shown, ", "))
+			default:
+				d.Affected = append(d.Affected, kb.Affected{Ecosystem: eco, Package: name})
+				if len(vs) > 0 {
+					rng = append(rng, fmt.Sprintf("%d listed versions (all treated as affected)", len(vs)))
+				} else {
+					rng = append(rng, "all versions (no range data)")
+				}
+			}
+		}
 		line := fmt.Sprintf("- %s (%s): %s", name, eco, strings.Join(rng, "; "))
 		var syms []string
 		for _, im := range a.EcosystemSpecific.Imports {
@@ -289,10 +333,14 @@ func osvItem(r *osvRecord, ghsa []*osvRecord, opt OSVOptions) store.Item {
 	cwes = uniq(cwes)
 	ecos, pkgs = uniq(ecos), uniq(pkgs)
 	d.Facets[kb.FacetEcosystem] = ecos
-	if containsStr(ecos, "go") {
-		d.Facets[kb.FacetLanguage] = []string{"go"}
+	var langs []string
+	for _, e := range ecos {
+		langs = append(langs, kb.LanguagesForEcosystem(e)...)
 	}
-	d.Facets[kb.FacetPackage] = lower(pkgs)
+	if langs = uniq(langs); len(langs) > 0 {
+		d.Facets[kb.FacetLanguage] = langs
+	}
+	d.Facets[kb.FacetPackage] = pkgs
 	d.Facets[kb.FacetCWE] = cwes
 	doms := []string{"cve"}
 	if strings.HasPrefix(r.ID, "MAL-") { // OpenSSF malicious-packages: any install is a compromise
@@ -412,7 +460,8 @@ func osvItem(r *osvRecord, ghsa []*osvRecord, opt OSVOptions) store.Item {
 		meta["kev"], meta["kev_via"] = kevRow, kevVia
 	}
 	d.Meta, _ = json.Marshal(meta)
-	h := sha256.Sum256([]byte(body + d.Title + strings.Join(d.Idents, ",") + d.Priority))
+	shape, _ := json.Marshal([]any{d.Facets, d.Affected}) // facet or range fixes must re-upsert too
+	h := sha256.Sum256([]byte(body + d.Title + strings.Join(d.Idents, ",") + d.Priority + string(shape)))
 	d.ContentHash = "sha256:" + hex.EncodeToString(h[:])
 	chunks := []kb.Chunk{{ID: d.ID + "#0", DocID: d.ID, Ord: 0, Heading: r.ID, Body: body, Tokens: kb.EstimateTokens(body)}}
 	return store.Item{Doc: d, Chunks: chunks}
@@ -468,23 +517,6 @@ func uniq(v []string) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-func lower(v []string) []string {
-	out := make([]string, len(v))
-	for i, x := range v {
-		out[i] = strings.ToLower(x)
-	}
-	return out
-}
-
-func containsStr(v []string, s string) bool {
-	for _, x := range v {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 // shortIDs keeps the identifiers people search for (CVE, GHSA, GO, PYSEC...)
