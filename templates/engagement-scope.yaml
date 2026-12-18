@@ -1,0 +1,39 @@
+# engagements/<engagement-id>/scope.yaml
+# Read-only to the agent (deny Edit/Write in .claude/settings.json).
+# Its sha256 is recorded at kickoff; the scope-guard hook refuses to run if it changes.
+engagement_id: ENG-2026-014
+client: "Example Corp"
+authorization:
+  document: "SOW-2026-014 signed 2026-12-10"
+  approvers: ["jane.reviewer", "sec-lead"]       # humans who may approve active calls
+  emergency_contact: "+00-000-000-000 / soc@example.test"
+window:
+  timezone: "Asia/Jakarta"
+  start: "2026-12-15T00:00:00+07:00"
+  end:   "2027-01-15T23:59:59+07:00"
+  daily_hours: ["09:00-18:00"]                    # optional
+targets:
+  cidrs: ["203.0.113.0/28"]
+  hostnames: ["app.example.test", "api.example.test"]
+  urls: ["https://app.example.test/"]
+  cloud_accounts: []                              # e.g. aws:123456789012 (read-only audit role)
+exclusions:
+  cidrs: ["203.0.113.5/32"]                       # production DB
+  hostnames: ["sso.example.test"]                 # third-party IdP
+allowed_tool_classes: [read, observe, active]     # change is never allowed here
+allowed_techniques:                               # coarse classes, not exploit names
+  - authenticated-config-audit
+  - web-app-verification-nondestructive
+  - dependency-and-cve-matching
+forbidden:
+  - denial-of-service
+  - social-engineering
+  - persistence
+  - data-exfiltration-beyond-proof
+limits:
+  max_requests_per_second: 5
+  max_hosts_per_call: 16
+stop_conditions:
+  - evidence of prior compromise
+  - access to personal or payment data
+  - service degradation

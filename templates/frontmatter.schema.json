@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dydanz/sec-agent/templates/frontmatter.schema.json",
+  "title": "Security KB record frontmatter",
+  "type": "object",
+  "required": ["id", "type", "title", "summary", "source", "source_version", "retrieved_at", "license"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,120}$"},
+    "type": {"enum": ["hardening-rule", "control", "technique", "test-case", "advisory", "policy", "finding", "methodology"]},
+    "title": {"type": "string", "maxLength": 160},
+    "summary": {"type": "string", "maxLength": 160},
+    "source": {"enum": ["NIST-OSCAL", "DISA-STIG", "CIS", "CAC", "MITRE-ATTACK", "MITRE-D3FEND", "MITRE-ATLAS", "OWASP-ASVS", "OWASP-WSTG", "NVD", "CVE5", "CISA-KEV", "OSV", "EPSS", "CWE", "internal"]},
+    "source_id": {"type": "string"},
+    "source_version": {"type": "string"},
+    "source_url": {"type": "string", "format": "uri"},
+    "license": {"type": "string"},
+    "retrieved_at": {"type": "string", "format": "date"},
+    "content_hash": {"type": "string", "pattern": "^sha256:([0-9a-f]{64}|REPLACE_ME)$"},
+    "asset_types": {"type": "array", "items": {"enum": ["linux-server", "windows-server", "k8s-cluster", "container-image", "cloud-account", "web-app", "api", "network-device", "db", "saas", "endpoint", "mobile-app"]}},
+    "platforms": {"type": "array", "items": {"type": "string"}},
+    "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+    "priority": {"enum": ["P0", "P1", "P2", "P3", "P4"]},
+    "controls": {
+      "type": "object",
+      "properties": {
+        "nist_800_53": {"type": "array", "items": {"type": "string"}},
+        "cci": {"type": "array", "items": {"type": "string"}},
+        "cis": {"type": "array", "items": {"type": "string"}},
+        "asvs": {"type": "array", "items": {"type": "string"}},
+        "wstg": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "attack": {"type": "array", "items": {"type": "string", "pattern": "^T\\d{4}(\\.\\d{3})?$"}},
+    "cwe": {"type": "array", "items": {"type": "string", "pattern": "^CWE-\\d+$"}},
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "review_by": {"type": "string", "format": "date"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"type": {"const": "finding"}}},
+      "then": {"required": ["engagement_id", "target", "status", "priority"],
+               "properties": {"status": {"enum": ["open", "fixed", "accepted", "false-positive"]}}}
+    },
+    {
+      "if": {"properties": {"type": {"const": "hardening-rule"}}},
+      "then": {"required": ["asset_types", "severity", "controls"]}
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+mirror/
+corpus/cis/
+engagements/
+.audit/
+__pycache__/
+*.pyc
+.venv/
+.env

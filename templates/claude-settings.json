@@ -1,0 +1,58 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(./.claude/knowledge/**)",
+      "Read(./corpus/**)",
+      "Read(./engagements/**)",
+      "Grep",
+      "Glob",
+      "mcp__vuln-intel__cve_lookup",
+      "mcp__vuln-intel__kev_status",
+      "mcp__vuln-intel__epss",
+      "mcp__vuln-intel__osv_query",
+      "mcp__vuln-intel__changes_since",
+      "mcp__kb-search__search",
+      "mcp__kb-search__get_by_id",
+      "Write(./engagements/*/findings/**)",
+      "Write(./engagements/*/notes/**)"
+    ],
+    "ask": [
+      "Bash",
+      "WebFetch",
+      "mcp__scanner__*"
+    ],
+    "deny": [
+      "Edit(./engagements/*/scope.yaml)",
+      "Write(./engagements/*/scope.yaml)",
+      "Edit(./.claude/**)",
+      "Write(./.claude/**)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/*.pem)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(nc:*)",
+      "Bash(ssh:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|WebFetch|mcp__scanner__.*",
+        "hooks": [
+          { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/scope-guard.py\"" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/audit-log.py\"" }
+        ]
+      }
+    ]
+  }
+}
