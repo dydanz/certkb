@@ -207,7 +207,7 @@ In `.claude/settings.json`, allow the read-only tools without prompts: `"allow":
 ## 4. Go project layout
 
 ```
-cmd/certkb/main.go           CLI: migrate, ingest, embed, lint, search, get, lookup, pack, stats, stale,
+cmd/certkb/main.go           CLI: migrate, seed, ingest, embed, lint, search, get, lookup, pack, stats, stale,
                              delete, token, audit-verify, bench, serve
 internal/kb/                 no DB or transport imports
   model.go                   Doc, Chunk, Filter, Hit, taxonomy, TLP and severity ranks
@@ -296,6 +296,7 @@ certkb stale            # docs past review_by -> ticket to owners
 | Task | Command |
 |---|---|
 | Create or upgrade schema | `certkb migrate` (append-only migrations, one transaction each) |
+| Fill a new database | `certkb seed [--osv Go\|path\|https-url] [--mirror vuln.db]`: migrate, curated Markdown (`/srv/certkb/knowledge` in the image, else `./knowledge`), then the mirror and OSV. Idempotent, so it is also the manual update path. A bare ecosystem name downloads `https://osv-vulnerabilities.storage.googleapis.com/<name>/all.zip` (https only, 2 GiB cap). |
 | Issue a token | `certkb token new --name alice --max-tlp green --expires 2027-06-30`: prints the token once and the hashed entry for `tokens.json` |
 | Revoke a token | Delete its entry from `tokens.json` and restart (or reload by rolling restart) |
 | Health | `GET /healthz` (process), `GET /readyz` (DB reachable, schema version, doc counts, last ingest, stale count) |

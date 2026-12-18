@@ -7,11 +7,11 @@
 # CERTKB_ADMIN_PW) and tokens.json (from `certkb token new`).
 #   export CERTKB_ADMIN_PW=... CERTKB_READER_PW=...
 #   docker compose -f deploy/compose.yaml up -d db
-#   docker compose -f deploy/compose.yaml run --rm admin migrate
+#   docker compose -f deploy/compose.yaml run --rm admin seed --osv Go
 #   docker compose -f deploy/compose.yaml exec -T db psql -U certkb_admin -d certkb \
 #       -v reader_password="$CERTKB_READER_PW" < deploy/reader-role.sql
-#   docker compose -f deploy/compose.yaml run --rm admin ingest md /srv/certkb/knowledge --prune
 #   docker compose -f deploy/compose.yaml up -d certkb
+# The database starts empty; `seed` is idempotent, so re-run it to update.
 services:
   db:
     image: pgvector/pgvector:pg17

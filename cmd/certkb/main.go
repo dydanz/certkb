@@ -30,6 +30,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"regexp"
 	"sort"
 	"strings"
 	"syscall"
@@ -59,6 +60,8 @@ func main() {
 		err = cmdMigrate(ctx)
 	case "ingest":
 		err = cmdIngest(ctx, log, os.Args[2:])
+	case "seed":
+		err = cmdSeed(ctx, log, os.Args[2:])
 	case "embed":
 		err = cmdEmbed(ctx, os.Args[2:])
 	case "search":
@@ -100,6 +103,8 @@ func main() {
 func usage() {
 	fmt.Fprintln(os.Stderr, `usage: certkb <command> [flags]
   migrate                         create/upgrade the schema
+  seed [--knowledge dir] [--osv Go|path|https-url] [--mirror vuln.db]
+                                  migrate + curated Markdown (+ OSV, + NVD/KEV/EPSS mirror)
   ingest md <dir|file>... [--prune]
   ingest osv <zip|dir|file> [--mirror vuln.db]
   ingest mirror <vuln.db>         NVD+KEV+EPSS mirror from pipeline/
@@ -254,6 +259,111 @@ func cmdIngest(ctx context.Context, log *slog.Logger, args []string) error {
 	}
 	return nil
 }
+
+// cmdSeed fills an empty (or stale) database in one step: schema, curated
+// Markdown, then optionally the NVD/KEV/EPSS mirror and an OSV export. Every
+// step is idempotent, so re-running it is the update path too.
+func cmdSeed(ctx context.Context, log *slog.Logger, args []string) error {
+	fs := flag.NewFlagSet("seed", flag.ExitOnError)
+	knowledge := fs.String("knowledge", "", "curated Markdown root (default /srv/certkb/knowledge in the image, else ./knowledge)")
+	osv := fs.String("osv", "", "OSV export: ecosystem name (e.g. Go, PyPI, npm), local zip/dir, or https URL")
+	mirror := fs.String("mirror", "", "pipeline mirror DB (vuln.db): ingest NVD/KEV/EPSS and join it into OSV")
+	fs.Parse(args)
+	if fs.NArg() > 0 {
+		return fmt.Errorf("seed: unexpected argument %q", fs.Arg(0))
+	}
+	dir := *knowledge
+	if dir == "" {
+		dir = "./knowledge"
+		if st, err := os.Stat("/srv/certkb/knowledge"); err == nil && st.IsDir() {
+			dir = "/srv/certkb/knowledge"
+		}
+	}
+	if err := cmdMigrate(ctx); err != nil {
+		return err
+	}
+	if err := cmdIngest(ctx, log, []string{"md", dir}); err != nil {
+		return err
+	}
+	if *mirror != "" {
+		if err := cmdIngest(ctx, log, []string{"mirror", *mirror}); err != nil {
+			return err
+		}
+	}
+	if *osv != "" {
+		src, cleanup, err := resolveOSV(ctx, *osv)
+		if err != nil {
+			return err
+		}
+		defer cleanup()
+		a := []string{"osv", src}
+		if *mirror != "" {
+			a = append(a, "--mirror", *mirror)
+		}
+		if err := cmdIngest(ctx, log, a); err != nil {
+			return err
+		}
+	}
+	return cmdStats(ctx)
+}
+
+// resolveOSV turns an ecosystem name or https URL into a local zip path. Local
+// paths are returned unchanged.
+func resolveOSV(ctx context.Context, v string) (string, func(), error) {
+	nop := func() {}
+	if _, err := os.Stat(v); err == nil {
+		return v, nop, nil
+	}
+	url := v
+	switch {
+	case strings.HasPrefix(v, "https://"):
+	case strings.HasPrefix(v, "http://"):
+		return "", nop, errors.New("seed: --osv URL must use https")
+	case osvEcosystem.MatchString(v):
+		url = "https://osv-vulnerabilities.storage.googleapis.com/" + v + "/all.zip"
+	default:
+		return "", nop, fmt.Errorf("seed: --osv %q is not a file, an ecosystem name or an https URL", v)
+	}
+	f, err := os.CreateTemp("", "osv-*.zip")
+	if err != nil {
+		return "", nop, err
+	}
+	cleanup := func() { f.Close(); os.Remove(f.Name()) }
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		cleanup()
+		return "", nop, err
+	}
+	fmt.Fprintf(os.Stderr, "seed: downloading %s\n", url)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		cleanup()
+		return "", nop, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		cleanup()
+		return "", nop, fmt.Errorf("seed: GET %s: %s", url, resp.Status)
+	}
+	const maxOSV = 2 << 30 // 2 GiB; the largest ecosystems are a few hundred MB
+	n, err := io.Copy(f, io.LimitReader(resp.Body, maxOSV+1))
+	if err == nil && n > maxOSV {
+		err = fmt.Errorf("seed: %s exceeds %d bytes", url, int64(maxOSV))
+	}
+	if err == nil {
+		err = f.Close()
+	}
+	if err != nil {
+		cleanup()
+		return "", nop, err
+	}
+	fmt.Fprintf(os.Stderr, "seed: downloaded %.1f MB\n", float64(n)/1e6)
+	return f.Name(), cleanup, nil
+}
+
+var osvEcosystem = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9.-]{0,40}$`)
 
 // splitArgs separates positional paths from flags so flags may follow paths.
 func splitArgs(args []string) (paths, flags []string) {

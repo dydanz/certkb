@@ -28,14 +28,20 @@ Requires Go 1.26.
 ```bash
 go build -o certkb ./cmd/certkb
 export CERTKB_DSN=sqlite:./certkb.db          # or postgres://... (pgvector)
-./certkb ingest md knowledge/                 # curated playbooks, rules, checks
-curl -sSfo Go-all.zip https://osv-vulnerabilities.storage.googleapis.com/Go/all.zip
-./certkb ingest osv Go-all.zip                # Go advisories (add --mirror mirror/vuln.db for NVD/KEV/EPSS)
+./certkb seed --osv Go                        # schema + curated knowledge/ + Go advisories from OSV
+                                              # (add --mirror mirror/vuln.db for NVD/KEV/EPSS; re-run to update)
 ./certkb search "ssh brute force evidence" --os linux --phase triage
 ./certkb lookup --ecosystem go --package golang.org/x/net --version v0.17.0
 claude mcp add cert-kb -e CERTKB_DSN=sqlite:$PWD/certkb.db -- $PWD/certkb serve --transport stdio --audit $PWD/audit.jsonl
 ```
 Team server: `certkb serve --transport http --tokens tokens.json --audit audit.jsonl`. See [`deploy/`](deploy/) for Docker with PostgreSQL + pgvector and a SELECT-only role.
+
+The database starts empty, in Docker too. Seed it once into a volume, then serve:
+
+```bash
+docker build -f deploy/Dockerfile -t certkb .
+docker run --rm -v certkb-data:/data -e CERTKB_DSN=sqlite:/data/kb.db certkb seed --osv Go
+```
 
 Templates and reference code:
 
